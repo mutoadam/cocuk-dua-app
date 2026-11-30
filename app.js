@@ -1071,7 +1071,7 @@ async function charAdmin(c, arts) {
   const body = box.querySelector(".cb-body");
 
   if (!isGeneral) {
-    const row = h(`<div class="prow"><label class="pbtn">Karakter resmi seç<input type="file" accept="image/*" hidden></label>
+    const row = h(`<div class="prow"><a class="pbtn ghost" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(c.name)}">🔎 Resim ara</a><label class="pbtn">Karakter resmi seç<input type="file" accept="image/*" hidden></label>
       <button class="pbtn ghost rm-pic">Resmi kaldır</button>
       <button class="pbtn ghost rename">Adını değiştir</button>
       <button class="pbtn ghost del-char">Karakteri sil</button></div>`);
@@ -1108,7 +1108,7 @@ async function charAdmin(c, arts) {
   }
 
   const artBox = h(`<div><b>Boyama sayfaları:</b>
-    <div class="prow"><label class="pbtn">+ Galeriden ekle<input type="file" accept="image/*" multiple hidden></label>
+    <div class="prow"><a class="pbtn ghost" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent((isGeneral ? "cami" : c.name) + " boyama sayfası")}">🔎 Boyama sayfası ara</a><label class="pbtn">+ Galeriden ekle<input type="file" accept="image/*" multiple hidden></label>
     <select class="mode"><option value="auto">Otomatik (renkliyse çevir)</option><option value="convert">Her zaman çizgiye çevir</option><option value="keep">Olduğu gibi (zaten boyama sayfası)</option></select></div>
     <div class="art-admin"></div></div>`);
   artBox.querySelector("input").onchange = async (e) => {
