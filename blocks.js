@@ -1,6 +1,8 @@
 "use strict";
 // 🧲 Mıknatıs Blokları: şeffaf renkli kare ve üçgen parçalarla model yapma ve serbest oyun.
-// Parça türleri: sq (kare), eq (eşkenar üçgen, yukarı bakan), rt (dik üçgen; dik açının köşesi: bl, br, tl, tr)
+// Magly 72 parça setindeki gibi: 40 kare, 16 eşkenar üçgen, 8 dik üçgen, 8 ikizkenar (uzun) üçgen.
+// Parça türleri: sq (kare), eq (eşkenar üçgen), rt (dik üçgen; dik açının köşesi: bl, br, tl, tr), is (uzun ikizkenar üçgen)
+const SET_COUNTS = { sq: 40, eq: 16, rt: 8, is: 8 };
 
 const TILE_COLORS = {
   red: { fill: "#ef4444", rim: "#b91c1c", name: "Kırmızı" },
@@ -11,34 +13,38 @@ const TILE_COLORS = {
   purple: { fill: "#a855f7", rim: "#7e22ce", name: "Mor" },
   black: { fill: "#334155", rim: "#0f172a", name: "Siyah" },
 };
-const SHAPE_NAMES = { sq: "kare", eq: "üçgen", rt: "üçgen" };
+const SHAPE_NAMES = { sq: "kare", eq: "üçgen", rt: "dik üçgen", is: "uzun üçgen" };
 
 // Modeller: x soldan, y alttan (0 = en alt satır)
 const sq = (x, y, c) => ({ x, y, s: "sq", c });
 const eq = (x, y, c) => ({ x, y, s: "eq", c });
 const rt = (x, y, r, c) => ({ x, y, s: "rt", r, c });
+const is = (x, y, c) => ({ x, y, s: "is", c });
 const BLOCK_MODELS = [
   { id: "ev", name: "Ev", emoji: "🏠", anim: "light", say: "Maşallah {ad}! Çok güzel bir ev yaptın!",
     pieces: [sq(1, 0, "red"), sq(2, 0, "red"), sq(1, 1, "yellow"), sq(2, 1, "yellow"), rt(1, 2, "br", "blue"), rt(2, 2, "bl", "blue")] },
   { id: "kule", name: "Kule", emoji: "🗼", anim: "bounce", say: "Maşallah {ad}! Kocaman bir kule yaptın!",
-    pieces: [sq(1, 0, "red"), sq(1, 1, "red"), sq(1, 2, "yellow"), sq(1, 3, "red"), eq(1, 4, "blue")] },
+    pieces: [sq(1, 0, "red"), sq(1, 1, "red"), sq(1, 2, "yellow"), sq(1, 3, "red"), is(1, 4, "blue")] },
   { id: "araba", name: "Araba", emoji: "🚗", anim: "drive", say: "Maşallah {ad}! Arabayı yaptın, haydi yola çıksın!",
     pieces: [sq(0, 0, "red"), sq(1, 0, "red"), sq(2, 0, "red"), sq(3, 0, "red"), rt(1, 1, "br", "blue"), rt(2, 1, "bl", "blue")] },
   { id: "roket", name: "Roket", emoji: "🚀", anim: "launch", say: "Maşallah {ad}! Roket hazır, üç, iki, bir, uç!",
-    pieces: [rt(0, 0, "br", "yellow"), sq(1, 0, "orange"), rt(2, 0, "bl", "yellow"), sq(1, 1, "orange"), sq(1, 2, "blue"), eq(1, 3, "red")] },
+    pieces: [rt(0, 0, "br", "yellow"), sq(1, 0, "orange"), rt(2, 0, "bl", "yellow"), sq(1, 1, "orange"), sq(1, 2, "blue"), is(1, 3, "red")] },
   { id: "agac", name: "Ağaç", emoji: "🌳", anim: "bounce", say: "Maşallah {ad}! Ne güzel bir ağaç yaptın!",
     pieces: [sq(1, 0, "orange"), sq(0, 1, "green"), sq(1, 1, "green"), sq(2, 1, "green"), rt(0, 2, "br", "green"), sq(1, 2, "green"), rt(2, 2, "bl", "green"), eq(1, 3, "green")] },
+  { id: "kopru", name: "Köprü", emoji: "🌉", anim: "bounce", say: "Maşallah {ad}! Kocaman bir köprü yaptın!",
+    pieces: [sq(0, 0, "blue"), sq(4, 0, "blue"), sq(0, 1, "green"), sq(1, 1, "yellow"), sq(2, 1, "red"), sq(3, 1, "yellow"), sq(4, 1, "green"), rt(1, 0, "tl", "orange"), rt(3, 0, "tr", "orange")] },
   { id: "kabe", name: "Kâbe", emoji: "🕋", anim: "glow", say: "Maşallah {ad}! Kâbe'yi yaptın. Bütün Müslümanlar Kâbe'ye doğru namaz kılar.",
     pieces: [sq(0, 0, "black"), sq(1, 0, "black"), sq(2, 0, "black"), sq(0, 1, "black"), sq(1, 1, "black"), sq(2, 1, "black")] },
   { id: "cami", name: "Cami", emoji: "🕌", anim: "glow", say: "Maşallah {ad}! Kocaman bir cami yaptın!",
     pieces: [sq(1, 0, "green"), sq(2, 0, "green"), sq(3, 0, "green"), rt(1, 1, "br", "yellow"), sq(2, 1, "yellow"), rt(3, 1, "bl", "yellow"), eq(2, 2, "yellow"),
-             sq(0, 0, "purple"), sq(0, 1, "purple"), sq(0, 2, "purple"), eq(0, 3, "purple"), sq(4, 0, "purple"), sq(4, 1, "purple"), sq(4, 2, "purple"), eq(4, 3, "purple")] },
+             sq(0, 0, "purple"), sq(0, 1, "purple"), sq(0, 2, "purple"), is(0, 3, "purple"), sq(4, 0, "purple"), sq(4, 1, "purple"), sq(4, 2, "purple"), is(4, 3, "purple")] },
 ];
 
 /* ---------- Parça çizimi ---------- */
 function tilePoints(p, s) {
   if (p.s === "sq") return [[0, 0], [s, 0], [s, s], [0, s]];
   if (p.s === "eq") return [[s / 2, 0], [s, s], [0, s]];
+  if (p.s === "is") return [[s / 2, -s * 0.6], [s, s], [0, s]];
   const corners = { bl: [0, s], br: [s, s], tl: [0, 0], tr: [s, 0] };
   const all = [[0, 0], [s, 0], [s, s], [0, s]];
   const opposite = { bl: [s, 0], br: [0, 0], tl: [s, s], tr: [0, s] }[p.r];
@@ -51,8 +57,8 @@ function tileSVG(p, s, ghost = false) {
   const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length;
   const inner = pts.map((q) => [cx + (q[0] - cx) * 0.78, cy + (q[1] - cy) * 0.78].join(",")).join(" ");
   const rays = pts.map((q) => `<line x1="${cx}" y1="${cy}" x2="${q[0]}" y2="${q[1]}"/>`).join("");
-  if (ghost) return `<svg viewBox="0 0 ${s} ${s}" class="tile-svg ghost"><polygon points="${poly}" fill="${col.fill}" fill-opacity=".12" stroke="${col.rim}" stroke-width="3" stroke-dasharray="7 5" stroke-linejoin="round"/></svg>`;
-  return `<svg viewBox="0 0 ${s} ${s}" class="tile-svg"><polygon points="${poly}" fill="${col.fill}" fill-opacity=".78" stroke="${col.rim}" stroke-width="5" stroke-linejoin="round"/>
+  if (ghost) return `<svg viewBox="0 0 ${s} ${s}" class="tile-svg ghost" overflow="visible"><polygon points="${poly}" fill="${col.fill}" fill-opacity=".12" stroke="${col.rim}" stroke-width="3" stroke-dasharray="7 5" stroke-linejoin="round"/></svg>`;
+  return `<svg viewBox="0 0 ${s} ${s}" class="tile-svg" overflow="visible"><polygon points="${poly}" fill="${col.fill}" fill-opacity=".78" stroke="${col.rim}" stroke-width="5" stroke-linejoin="round"/>
     <polygon points="${inner}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
     <g stroke="#fff" stroke-opacity=".35" stroke-width="2">${rays}</g><circle cx="${cx}" cy="${cy}" r="${s * 0.04}" fill="#fff" fill-opacity=".6"/></svg>`;
 }
@@ -97,6 +103,7 @@ function blockModel(m) {
   const maxW = Math.min(app.clientWidth - 52, 420), maxH = Math.min(window.innerHeight * 0.45, 360);
   const s = Math.floor(Math.min(maxW / cols, maxH / rows, 110));
   board.style.width = cols * s + "px"; board.style.height = rows * s + "px";
+  if (m.pieces.some((p) => p.s === "is")) board.style.marginTop = Math.round(s * 0.65) + "px";
 
   // Yerleşme sırası: alttan yukarı, soldan sağa
   const slots = m.pieces.map((p, i) => ({ ...p, i, filled: false })).sort((a, b) => a.y - b.y || a.x - b.x);
@@ -161,11 +168,12 @@ function blockModel(m) {
 /* ---------- Serbest mod ---------- */
 function blockFree() {
   const app = screen("🧲 Serbest yap", blocksHome);
-  const COLS = 6, ROWS = 7;
+  const COLS = 8, ROWS = 8;
   const maxW = Math.min(app.clientWidth - 52, 420);
-  const s = Math.floor(Math.min(maxW / COLS, (window.innerHeight * 0.5) / ROWS));
+  const s = Math.floor(Math.min(maxW / COLS, (window.innerHeight * 0.48) / ROWS));
   const board = h(`<div class="blk-board free" style="width:${COLS * s}px;height:${ROWS * s}px;background-size:${s}px ${s}px"></div>`);
-  const shapes = [{ s: "sq" }, { s: "eq" }, { s: "rt", r: "br" }, { s: "rt", r: "bl" }];
+  const shapes = [{ s: "sq" }, { s: "eq" }, { s: "is" }, { s: "rt", r: "br" }, { s: "rt", r: "bl" }];
+  const left = { ...SET_COUNTS };
   const colors = ["red", "blue", "yellow", "green", "orange", "purple"];
   let cur = { s: "sq", c: "red" };
   const shapeBar = h(`<div class="blk-tray small"></div>`), colorBar = h(`<div class="palette"></div>`);
@@ -176,7 +184,7 @@ function blockFree() {
     shapeBar.innerHTML = "";
     shapes.forEach((sh) => {
       const p = { ...sh, c: cur.c };
-      const b = h(`<button class="blk-piece ${sh.s === cur.s && sh.r === cur.r && !erase ? "sel" : ""}">${tileSVG(p, 100)}</button>`);
+      const b = h(`<button class="blk-piece ${sh.s === cur.s && sh.r === cur.r && !erase ? "sel" : ""} ${left[sh.s] ? "" : "empty"}">${tileSVG(p, 100)}<span class="blk-count">${left[sh.s]}</span></button>`);
       b.onclick = () => { erase = false; cur = { ...sh, c: cur.c }; drawShapes(); stopAll(); speak(pieceName(p), "tr"); };
       shapeBar.appendChild(b);
     });
@@ -194,12 +202,15 @@ function blockFree() {
     const x = Math.floor((e.clientX - r.left) / s), y = ROWS - 1 - Math.floor((e.clientY - r.top) / s);
     if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return;
     const k = x + "," + y;
-    if (erase) { if (placed[k]) { placed[k].el.remove(); delete placed[k]; } return; }
+    if (erase) { if (placed[k]) { left[placed[k].p.s]++; placed[k].el.remove(); delete placed[k]; drawShapes(); } return; }
     if (placed[k] && placed[k].p.s === "rt" && cur.s === "rt") { // aynı yere dik üçgen: döndür
       const p = placed[k].p; p.r = ROT[(ROT.indexOf(p.r) + 1) % 4];
       placed[k].el.innerHTML = tileSVG(p, 100); sfxClick(); return;
     }
-    if (placed[k]) placed[k].el.remove();
+    if (!left[cur.s]) { stopAll(); sayRec("Bu parça bitti. Başka bir parça seçelim.", playToken); return; }
+    if (placed[k]) { left[placed[k].p.s]++; placed[k].el.remove(); }
+    left[cur.s]--;
+    drawShapes();
     const p = { ...cur, x, y };
     const el = h(`<div class="blk-slot snap" style="left:${x * s}px;bottom:${y * s}px;width:${s}px;height:${s}px">${tileSVG(p, 100)}</div>`);
     board.appendChild(el);
@@ -208,5 +219,5 @@ function blockFree() {
     burst(e.clientX, e.clientY, "✨");
   });
   tools.querySelector(".erase").onclick = (e) => { erase = !erase; e.currentTarget.classList.toggle("on", erase); drawShapes(); };
-  tools.querySelector(".clear").onclick = () => { if (!Object.keys(placed).length) return; Object.values(placed).forEach((v) => v.el.remove()); Object.keys(placed).forEach((k) => delete placed[k]); };
+  tools.querySelector(".clear").onclick = () => { if (!Object.keys(placed).length) return; Object.values(placed).forEach((v) => v.el.remove()); Object.keys(placed).forEach((k) => delete placed[k]); Object.assign(left, SET_COUNTS); drawShapes(); };
 }
