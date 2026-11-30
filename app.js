@@ -332,6 +332,11 @@ async function home() {
   });
   app.appendChild(grid);
 
+  // Mıknatıs blokları: geniş kart
+  const blk = h(`<button class="sleep-card blocks-card"><span class="sc-moon">🧲</span><span><span class="sec-title">Mıknatıs Blokları</span><span class="sec-sub">Kare ve üçgenlerle ev, cami, roket yap</span></span></button>`);
+  blk.onclick = () => blocksHome();
+  app.appendChild(blk);
+
   // Uyku vakti: geniş kart
   const sleep = h(`<button class="sleep-card"><span class="sc-moon">🌙</span><span><span class="sec-title">Uyku Vakti</span><span class="sec-sub">Âyete'l-Kürsî, üç Kul ve uyku duası</span></span></button>`);
   sleep.onclick = () => sleepMode();

@@ -1,5 +1,5 @@
-const V = "cd-v5";
-const SHELL = ["./", "index.html", "style.css", "app.js", "data.js", "adab.js", "quran.js", "art.js", "scenes.js", "scenes2.js", "extras.js", "ilahi.js", "manifest.json", "icon-192.png", "icon-512.png"];
+const V = "cd-v7";
+const SHELL = ["./", "index.html", "style.css", "app.js", "data.js", "adab.js", "quran.js", "art.js", "scenes.js", "scenes2.js", "extras.js", "blocks.js", "ilahi.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
