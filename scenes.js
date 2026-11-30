@@ -238,7 +238,9 @@ class Stage {
 
   async speakText(text) {
     const t = fillName(text);
-    await Promise.all([speak(t, "tr", this.token), new Promise((r) => setTimeout(r, 700 + t.length * 45))]);
+    const rec = await recordingUrl(txId(text));
+    if (rec) await playUrl(rec, this.token);
+    else await Promise.all([speak(t, "tr", this.token), new Promise((r) => setTimeout(r, 700 + t.length * 45))]);
     this.check();
   }
   async narrate(text) {
@@ -327,7 +329,8 @@ class Stage {
       sfx("no");
       btns[i].classList.add("wrong");
       btns[i].disabled = true;
-      await this.speakText(o.fb + " Haydi tekrar seçelim.");
+      await this.speakText(o.fb);
+      await this.speakText("Haydi tekrar seçelim.");
     }
   }
 }

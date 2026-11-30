@@ -14,6 +14,12 @@ const PRAISES = [
   { id: "p_bitti", text: "Aferin {ad}, maşallah! Çok güzel boyadın. Haydi şimdi annene babana teşekkür et!", group: "bitti" },
   { id: "p_dinledi", text: "Maşallah {ad}! Çok güzel dinledin. Aferin sana!", group: "dinledi" },
   { id: "p_hikaye", text: "Maşallah {ad}! Hikâyeyi bitirdin. Aferin sana!", group: "hikaye" },
+  { id: "p_sabah", text: "Hayırlı sabahlar {ad}!", group: "selam" },
+  { id: "p_gun", text: "Hayırlı günler {ad}!", group: "selam" },
+  { id: "p_aksam", text: "Hayırlı akşamlar {ad}!", group: "selam" },
+  { id: "p_gece", text: "Hayırlı geceler {ad}!", group: "selam" },
+  { id: "p_selam", text: "Esselâmü aleyküm {ad}!", group: "selam" },
+  { id: "p_aleykum", text: "Ve aleykümüsselâm!", group: "selam" },
   { id: "p_tesekkur", text: "Annene babana teşekkür et, onlara sarıl!", group: "bitti" },
 ];
 
@@ -99,7 +105,12 @@ const PALETTE = ["#e11d2a", "#1d4ed8", "#111111", "#16a34a", "#facc15", "#f97316
                  "#9333ea", "#ec4899", "#7c4a1e", "#38bdf8", "#9ca3af", "#ffffff"];
 
 // Hafız kaydı (internet gerekir; ebeveyn ekranından indirilip internetsiz kullanılabilir)
-const HAFIZ_BASE = "https://everyayah.com/data/Alafasy_128kbps/";
-function hafizUrl(s, a) {
-  return HAFIZ_BASE + String(s).padStart(3, "0") + String(a).padStart(3, "0") + ".mp3";
+const RECITERS = [
+  { id: "Husary_Muallim_128kbps", name: "Mahmud Halil el-Husarî — öğretici (yavaş, tekrar için boşluklu)" },
+  { id: "Husary_128kbps", name: "Mahmud Halil el-Husarî — normal" },
+  { id: "Alafasy_128kbps", name: "Mişari Raşid el-Afâsî" },
+  { id: "Minshawy_Murattal_128kbps", name: "Muhammed Sıddık el-Minşâvî" },
+];
+function hafizUrl(s, a, reciter = "Husary_Muallim_128kbps") {
+  return "https://everyayah.com/data/" + reciter + "/" + String(s).padStart(3, "0") + String(a).padStart(3, "0") + ".mp3";
 }

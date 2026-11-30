@@ -293,3 +293,7 @@ button { font-family: inherit; border: none; cursor: pointer; }
 /* Namaz pozları */
 .actor.bow .fig { transform: rotate(28deg); transform-origin: 50% 85%; }
 .actor.prostrate .fig { transform: rotate(80deg) translateX(20%); transform-origin: 50% 90%; }
+
+.voice-pick { display: flex; gap: 8px; background: #fff; border-radius: 999px; padding: 6px; box-shadow: 0 3px 0 #0002; }
+.voice-pick button { border-radius: 999px; padding: 10px 16px; font-size: 18px; font-weight: 800; background: transparent; }
+.voice-pick button.on { background: var(--c); color: #fff; }

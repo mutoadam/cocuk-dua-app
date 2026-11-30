@@ -197,7 +197,7 @@ const ADAB = [
     { e: "👕", t: "Geceliklerimizi giyer, çıkardığımız elbiseleri katlayıp kenara koyarız." },
     { e: "💦", t: "Yatmadan önce abdest alırız. Abdest bizi Rabbimize yaklaştırır.", links: ["a_abdest"] },
     { e: "⏰", t: "Geç saatlere kalmayız. Annemiz söyleyince hemen hazırlanırız." },
-    { e: "🤗", t: "Büyüklerimize iyi geceler der, onları öperiz." },
+    { e: "🤗", t: "Büyüklerimize hayırlı geceler der, onları öperiz." },
     { e: "👑", t: "Yatakta Âyete'l-Kürsî'yi okuruz.", links: ["d_ayetelkursi"] },
     { e: "🙌", t: "İhlas, Felak ve Nas surelerini okur, ellerimize üfleyip vücudumuza süreriz.", links: ["s_112", "s_113", "s_114"] },
     { e: "🤲", t: "Annemize, babamıza ve bütün Müslümanlara dua ederiz." },

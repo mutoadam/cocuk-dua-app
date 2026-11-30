@@ -3,7 +3,7 @@
 
 /* ====================== Ortak ses yardımcıları ====================== */
 async function playSurahOnce(n, tok) {
-  const rec = await recordingUrl("s_" + n);
+  const rec = Settings.voice === "family" ? await recordingUrl("s_" + n) : null;
   if (rec) return playUrl(rec, tok);
   if (n !== 1 && !(await playHafiz(1, 1, tok))) return false;
   for (let a = 1; a <= QURAN[n].length; a++) {
@@ -39,7 +39,7 @@ const ROUTINES = [
     { e: "🪥", t: "Dişlerimi fırçaladım" },
     { e: "💦", t: "Abdest aldım", link: "a_abdest" },
     { e: "👕", t: "Geceliklerimi giydim" },
-    { e: "🤗", t: "Aileme iyi geceler dedim" },
+    { e: "🤗", t: "Aileme hayırlı geceler dedim" },
     { e: "👑", t: "Âyete'l-Kürsî okudum", link: "d_ayetelkursi" },
     { e: "😴", t: "Uyku duasını okudum", link: "d_uyku" },
   ]},
@@ -103,7 +103,7 @@ function routineScreen(r) {
 async function sleepMode() {
   stopAll();
   const tok = playToken;
-  const ov = h(`<div class="sleep-ov"><div class="moon">🌙</div><div class="sleep-txt">İyi geceler ${esc(Settings.name)}</div>
+  const ov = h(`<div class="sleep-ov"><div class="moon">🌙</div><div class="sleep-txt">Hayırlı geceler ${esc(Settings.name)}</div>
     <div class="stars-bg">${"✦ ".repeat(30)}</div><button class="sleep-close" aria-label="Kapat">✕</button></div>`);
   document.body.appendChild(ov);
   const txt = ov.querySelector(".sleep-txt");
@@ -117,13 +117,13 @@ async function sleepMode() {
     await sleepMs(900);
   };
   try {
-    await step("İyi geceler " + Settings.name, () => speak(fillName("Haydi {ad}, uyku vakti. Gözlerini kapat, birlikte dinleyelim."), "tr", tok));
+    await step("Hayırlı geceler " + Settings.name, () => sayRec("Haydi {ad}, uyku vakti. Gözlerini kapat, birlikte dinleyelim.", tok));
     await step("Âyete'l-Kürsî", () => playDuaOnce(DUAS.find((d) => d.id === "d_ayetelkursi"), tok));
     for (const n of [112, 113, 114]) await step(SURAHS.find((s) => s.n === n).name + " Suresi", () => playSurahOnce(n, tok));
     await step("Uyku Duası", async () => {
-      if (!(await playDuaOnce(DUAS.find((d) => d.id === "d_uyku"), tok))) await speak("Bismikellâhümme emûtü ve ahyâ", "tr", tok);
+      if (!(await playDuaOnce(DUAS.find((d) => d.id === "d_uyku"), tok))) await sayRec("Bismikellâhümme emûtü ve ahyâ.", tok);
     });
-    await step("İyi geceler", () => speak(fillName("Allah'a emanet ol {ad}. İyi geceler, güzel rüyalar."), "tr", tok));
+    await step("Hayırlı geceler", () => sayRec("Allah'a emanet ol {ad}. Hayırlı geceler.", tok));
     txt.textContent = "💤";
     ov.classList.add("dim");
   } catch (e) {}
@@ -152,7 +152,7 @@ function showTimeUp() {
     <div class="tu-s">Haydi şimdi öğrendiklerimizi gerçek hayatta yapalım!</div>
     <button class="pbtn ghost tu-p">Ebeveyn (2 sn basılı tut)</button></div>`);
   document.body.appendChild(ov);
-  speak(fillName("Aferin {ad}! Bugün çok güzel öğrendin. Haydi şimdi öğrendiklerimizi gerçek hayatta yapalım!"), "tr", playToken);
+  sayRec("Aferin {ad}! Bugün çok güzel öğrendin. Haydi şimdi öğrendiklerimizi gerçek hayatta yapalım!", playToken);
   setupLongPress(ov.querySelector(".tu-p"), () => {
     const m = prompt("Kaç dakika daha? (0 = bugünlük kilitli kalsın)", "10");
     if (m === null) return;

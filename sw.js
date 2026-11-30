@@ -1,4 +1,4 @@
-const V = "cd-v1";
+const V = "cd-v2";
 const SHELL = ["./", "index.html", "style.css", "app.js", "data.js", "adab.js", "quran.js", "art.js", "scenes.js", "scenes2.js", "extras.js", "ilahi.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {

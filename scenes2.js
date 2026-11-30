@@ -24,12 +24,12 @@ SCENES.find((s) => s.id === "o_misafir").recap = [
 
 SCENES.push(
   /* ---------------- Yataktan kalkma ---------------- */
-  { id: "o_kalkma", name: "Günaydın!", emoji: "🌅", color: "#f59e0b", recap: [
+  { id: "o_kalkma", name: "Hayırlı Sabahlar!", emoji: "🌅", color: "#f59e0b", recap: [
       ["☀️", "Uyanınca uyanma duasını okuruz."],
       ["🛏️", "Annemiz uyandırınca hemen kalkarız."],
       ["🧺", "Geceliklerimizi katlayıp yerine koyarız."],
       ["💦", "Tuvaletten sonra abdest alırız."],
-      ["👋", "Ailemize selam verip günaydın deriz."],
+      ["👋", "Ailemize selam verip hayırlı sabahlar deriz."],
     ], async run(S) {
     S.bg("bedroom");
     const kid = S.actor("kid", 79);
@@ -38,7 +38,7 @@ SCENES.push(
     const mom = S.actor("mom", -15);
     await S.narrate("{ad} yatağında mışıl mışıl uyuyordu. Güneş doğdu.");
     await S.walk(mom, 50);
-    await S.say(mom, "Günaydın {ad}! Haydi uyan, sabah oldu.");
+    await S.say(mom, "Hayırlı sabahlar {ad}! Haydi uyan, sabah oldu.");
     await S.choice("Gözlerimizi açtık. İlk ne deriz?", [
       { icon: "☀️", text: "Uyanma duasını okuruz", ok: true, fb: "Maşallah! Bizi uyandıran Allah'a hamd ederiz." },
       { icon: "😴", text: "Hiçbir şey demeyiz", ok: false, fb: "Uyanınca önce Allah'a şükrederiz, uyanma duasını okuruz." },
@@ -68,12 +68,12 @@ SCENES.push(
     const dad = S.actor("dad", -15);
     await S.walk(dad, 16);
     await S.choice("Babamız odaya geldi. Ne deriz?", [
-      { icon: "👋", text: "Esselâmü aleyküm babacığım!", ok: true, fb: "Aferin! Sabah ailemize selam verip günaydın deriz." },
+      { icon: "👋", text: "Esselâmü aleyküm babacığım!", ok: true, fb: "Aferin! Sabah ailemize selam verip hayırlı sabahlar deriz." },
       { icon: "😶", text: "Hiçbir şey demeyiz", ok: false, fb: "Ailemizi görünce selam veririz." },
     ]);
     S.action(kid, "waving", 1500);
-    await S.say(kid, "Esselâmü aleyküm babacığım, günaydın!");
-    await S.say(dad, "Ve aleykümüsselâm aslanım! Ne güzel bir sabah, maşallah.");
+    await S.say(kid, "Esselâmü aleyküm babacığım, hayırlı sabahlar!");
+    await S.say(dad, "Ve aleykümüsselâm aslanım, hayırlı sabahlar! Maşallah.");
   }},
 
   /* ---------------- Giyinme ---------------- */
@@ -678,7 +678,7 @@ SCENES.push(
   }},
 
   /* ---------------- Yatma ---------------- */
-  { id: "o_yatma", name: "İyi Geceler", emoji: "🌙", color: "#1e3a8a", recap: [
+  { id: "o_yatma", name: "Hayırlı Geceler", emoji: "🌙", color: "#1e3a8a", recap: [
       ["⏰", "Annemiz söyleyince hemen yatmaya hazırlanırız."],
       ["🪥", "Dişlerimizi fırçalar, abdest alırız."],
       ["👑", "Âyete'l-Kürsî ve İhlas, Felak, Nas okuruz."],
@@ -702,11 +702,11 @@ SCENES.push(
     const dad = S.actor("dad", -12);
     await S.walk(dad, 10);
     await S.choice("Babamıza ne deriz?", [
-      { icon: "🤗", text: "İyi geceler der, öperiz", ok: true, fb: "Ne güzel! Büyüklerimize iyi geceler der, onları öperiz." },
-      { icon: "😶", text: "Hiçbir şey demeyiz", ok: false, fb: "Yatmadan önce ailemize iyi geceler deriz." },
+      { icon: "🤗", text: "Hayırlı geceler der, öperiz", ok: true, fb: "Ne güzel! Büyüklerimize hayırlı geceler der, onları öperiz." },
+      { icon: "😶", text: "Hiçbir şey demeyiz", ok: false, fb: "Yatmadan önce ailemize hayırlı geceler deriz." },
     ]);
-    await S.say(kid, "İyi geceler babacığım, iyi geceler anneciğim!");
-    await S.say(dad, "İyi geceler aslanım, Allah'a emanet ol.");
+    await S.say(kid, "Hayırlı geceler babacığım, hayırlı geceler anneciğim!");
+    await S.say(dad, "Hayırlı geceler aslanım, Allah'a emanet ol.");
     S.lieDown(kid);
     const quilt = S.blanket();
     await S.choice("Yatağa girdik. Ne okuruz?", [
@@ -739,6 +739,6 @@ SCENES.push(
     const mom2 = S.actor("mom", 18);
     await S.say(mom2, "Kapıyı çaldığın için aferin. Gel yavrum, korkma. Allah seni korur.");
     await S.say(kid, "Teşekkürler anneciğim. Euzü billahi mineşşeytanirracim.");
-    await S.say(mom2, "İyi geceler {ad}. Güzel rüyalar!");
+    await S.say(mom2, "Hayırlı geceler {ad}. Allah'a emanet ol.");
   }},
 );

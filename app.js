@@ -34,6 +34,10 @@ const Settings = {
   get name() { return localStorage.getItem("childName") || DEFAULT_CHILD_NAME; },
   set name(v) { localStorage.setItem("childName", v); },
   get stars() { return +(localStorage.getItem("stars") || 0); },
+  get voice() { return localStorage.getItem("voice") || "family"; }, // "family" | "hafiz"
+  set voice(v) { localStorage.setItem("voice", v); },
+  get reciter() { return localStorage.getItem("reciter") || "Husary_Muallim_128kbps"; },
+  set reciter(v) { localStorage.setItem("reciter", v); },
   addStar() { localStorage.setItem("stars", this.stars + 1); updateStars(); },
 };
 
@@ -159,6 +163,17 @@ function familyAll() {
   catch (e) { return { ...DEFAULT_FAMILY }; }
 }
 const familyName = (k) => familyAll()[k] || "";
+// Bir cümlenin kalıcı kimliği: ses kaydı bu kimlikle eşleşir (ses listesi ile aynı formül)
+function txId(t) {
+  let h = 5381;
+  for (const ch of String(t).trim()) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0;
+  return "tx_" + h.toString(36);
+}
+async function sayRec(template, token = playToken) {
+  const u = await recordingUrl(txId(template));
+  if (u) return playUrl(u, token);
+  return speak(fillName(template), "tr", token);
+}
 const fillName = (t) => {
   const f = familyAll();
   return t.replace(/\{ad\}/g, Settings.name).replace(/\{(\w+)\}/g, (m, k) => (k in f ? f[k] : m));
@@ -191,7 +206,7 @@ async function hafizBlobUrl(url) {
 }
 
 async function playHafiz(s, a, token) {
-  const u = await hafizBlobUrl(hafizUrl(s, a));
+  const u = await hafizBlobUrl(hafizUrl(s, a, Settings.reciter));
   if (!u) return false;
   return playUrl(u, token);
 }
@@ -267,16 +282,23 @@ function charPic(c, url, cls = "") {
 }
 
 /* ====================== Ana sayfa: karakterler ====================== */
+function timeGreetingId() {
+  const hr = new Date().getHours();
+  return hr >= 5 && hr < 11 ? "p_sabah" : hr < 17 && hr >= 11 ? "p_gun" : hr >= 17 && hr < 21 ? "p_aksam" : "p_gece";
+}
+let _greeted = false;
 async function home() {
   stopAll();
   const app = $app();
   app.innerHTML = "";
   const top = h(`<div class="topbar">
     <button class="btn-round gear" aria-label="Ebeveyn">⚙️<svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/></svg></button>
-    <div class="title hello">Merhaba ${esc(Settings.name)}!</div>
+    <div class="title hello">${esc(fillName(PRAISES.find((p) => p.id === timeGreetingId()).text))}</div>
     <div class="stars">⭐ <span class="stars-count">${Settings.stars}</span></div></div>`);
   setupLongPress(top.querySelector(".gear"), parentScreen);
   app.appendChild(top);
+  top.querySelector(".hello").onclick = () => { stopAll(); playPraise(timeGreetingId()); };
+  if (!_greeted) { _greeted = true; setTimeout(() => playPraise(timeGreetingId()), 400); }
 
   const grid = h(`<div class="char-grid"></div>`);
   for (const c of Chars.list()) {
@@ -332,7 +354,7 @@ async function charPage(charId) {
   const greet = async () => {
     stopAll();
     const tok = playToken;
-    const text = `Merhaba ${Settings.name}! Ben ${c.name}. Haydi birlikte öğrenelim!`;
+    const text = `Esselâmü aleyküm ${Settings.name}! Ben ${c.name}. Haydi birlikte öğrenelim!`;
     head.querySelector(".bubble")?.remove();
     head.appendChild(h(`<div class="bubble">${esc(text)}</div>`));
     head.classList.add("talking");
@@ -729,7 +751,7 @@ async function surahPlayer(s, back, charId) {
   ayahs.forEach((t, i) => body.appendChild(h(`<span class="ayah" data-a="${i + 1}">${t} <span class="num">﴿${toArNum(i + 1)}﴾</span> </span>`)));
   ar.appendChild(body);
   view.querySelector(".info").innerHTML = `<p><b>Anlamı:</b> ${s.meaning}</p>
-    <p class="muted">Ses: ${recordedSet.has("s_" + s.n) ? "Sizin kaydınız" : "Hafız Mişari Raşid (internet ya da önceden indirme gerekir)"}</p>`;
+    <p class="muted">Sesler: ${recordedSet.has("s_" + s.n) ? "Ailenin kaydı ve hoca" : "Hoca (internet ya da önceden indirme gerekir)"}. Hoca: ${(RECITERS.find((r) => r.id === Settings.reciter) || RECITERS[0]).name}</p>`;
 
   const mark = (a) => {
     view.querySelectorAll(".ayah").forEach((e) => e.classList.toggle("cur", +e.dataset.a === a));
@@ -743,10 +765,22 @@ async function surahPlayer(s, back, charId) {
     echo = !echo; echoB.classList.toggle("on", echo);
     if (echo) speak("Dinle ve tekrar et. Hafız okuyunca sen de tekrar et.", "tr");
   };
-  if (!recordedSet.has("s_" + s.n)) view.querySelector(".controls").appendChild(echoB);
+  view.querySelector(".controls").appendChild(echoB);
 
+  const hasRec = recordedSet.has("s_" + s.n);
+  if (hasRec) {
+    const vs = h(`<div class="voice-pick"><button data-v="hafiz">🕌 Hoca</button><button data-v="family">👨‍👩‍👦 Ailemin sesi</button></div>`);
+    const mark2 = () => vs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === Settings.voice));
+    vs.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+      stopAll(); Settings.voice = b.dataset.v; mark2();
+      echoB.style.display = Settings.voice === "hafiz" ? "" : "none";
+    }));
+    mark2();
+    view.querySelector(".controls").before(vs);
+    echoB.style.display = Settings.voice === "hafiz" ? "" : "none";
+  }
   wirePlayer(view, async (tok) => {
-    const rec = await recordingUrl("s_" + s.n);
+    const rec = Settings.voice === "family" ? await recordingUrl("s_" + s.n) : null;
     if (rec) return playUrl(rec, tok);
     if (s.n !== 1) { mark(0); if (!(await playHafiz(1, 1, tok))) return tok === playToken ? offline() : false; }
     for (let a = 1; a <= ayahs.length; a++) {
@@ -964,7 +998,7 @@ async function parentScreen() {
     <p class="muted">● ile kaydı başlatın, ■ ile bitirin. Kayıt yoksa: teşvikleri ve selamları telefonun Türkçe sesi okur, sureleri hafız okur.</p></section>`);
   const groups = [
     ["Teşvik sözleri", PRAISES.map((x) => ({ id: x.id, label: fillName(x.text) }))],
-    ["Karakter selamları", Chars.list().map((c) => ({ id: "g_" + c.id, label: `${c.name}: "Merhaba ${Settings.name}! Ben ${c.name}…"` }))],
+    ["Karakter selamları", Chars.list().map((c) => ({ id: "g_" + c.id, label: `${c.name}: "Esselâmü aleyküm ${Settings.name}! Ben ${c.name}…"` }))],
     ...ROUTINES.map((r) => ["Rutin: " + r.name, r.steps.map((s, k) => ({ id: `${r.id}_${k}`, label: `${k + 1}. ${s.t}` }))]),
     ...ADAB.map((a) => ["Adab: " + a.name, a.steps.map((s, k) => ({ id: `${a.id}_${k}`, label: `${k + 1}. ${fillName(s.t)}` }))]),
     ["Dualar", DUAS.map((d) => ({ id: d.id, label: d.name + " — " + d.reading }))],
@@ -984,6 +1018,13 @@ async function parentScreen() {
   // Ekran süresi
   p.appendChild(screenTimeAdmin());
 
+  // Hoca seçimi
+  const rc = h(`<section><h2>🕌 Surelerdeki hoca sesi</h2>
+    <p class="muted">Sureleri iki ses okuyabilir: sizin kaydınız ve hoca. Çocuk sure ekranında ikisi arasında seçer. Kayıtlar everyayah.com'un ücretsiz sunduğu kayıtlardır (yazılı bir lisans metni yoktur; kişisel kullanım içindir).</p>
+    <div class="prow"><select class="mode rc-sel">${RECITERS.map((r) => `<option value="${r.id}" ${r.id === Settings.reciter ? "selected" : ""}>${r.name}</option>`).join("")}</select></div></section>`);
+  rc.querySelector(".rc-sel").onchange = (e) => { Settings.reciter = e.target.value; urlCache.clear(); toast("Kaydedildi. İnternetsiz kullanım için sesleri yeniden indirin."); };
+  p.appendChild(rc);
+
   // İnternetsiz
   const off = h(`<section><h2>İnternetsiz kullanım</h2>
     <p class="muted">Hafız seslerini telefona indirir (yaklaşık 10 MB). Bir kez yapmanız yeterli.</p>
@@ -993,7 +1034,7 @@ async function parentScreen() {
     const st = off.querySelector(".dl-status");
     let n = 0, fail = 0;
     for (const [s, a] of list) {
-      if (!(await hafizBlobUrl(hafizUrl(s, a)))) fail++;
+      if (!(await hafizBlobUrl(hafizUrl(s, a, Settings.reciter)))) fail++;
       st.textContent = `${++n} / ${list.length}`;
     }
     st.textContent = fail ? `Bitti, ${fail} dosya inmedi. Tekrar deneyin.` : "Tamamlandı ✓";
