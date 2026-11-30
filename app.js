@@ -136,10 +136,15 @@ async function recordingUrl(id) {
   return u;
 }
 
+// Erkek ses tercih edilir. Ebeveyn ekranından telefondaki seslerden biri seçilebilir.
+const MALE_HINT = /male|erkek|man\b|tolga|ahmet|mehmet|yusuf|emre|kerem|-tmc|-tmd|#male/i;
+const FEMALE_HINT = /female|kadın|woman|seda|yelda|filiz|zeynep|emel|-tmb|-tmf|#female/i;
 function pickVoice(lang) {
-  const vs = speechSynthesis.getVoices();
-  return vs.find((v) => v.lang.toLowerCase().startsWith(lang) && /google/i.test(v.name)) ||
-         vs.find((v) => v.lang.toLowerCase().startsWith(lang));
+  const vs = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(lang));
+  const chosen = localStorage.getItem("voiceName_" + lang);
+  return vs.find((v) => v.name === chosen) ||
+         vs.find((v) => MALE_HINT.test(v.name) && !FEMALE_HINT.test(v.name)) ||
+         vs.find((v) => /google/i.test(v.name)) || vs[0];
 }
 
 function speak(text, lang = "tr", token = playToken) {
@@ -150,7 +155,8 @@ function speak(text, lang = "tr", token = playToken) {
     if (v) u.voice = v;
     u.lang = lang === "tr" ? "tr-TR" : "ar-SA";
     u.rate = lang === "tr" ? 0.95 : 0.7;
-    u.pitch = 1.1;
+    // Erkek ses yoksa sesi kalınlaştır
+    u.pitch = v && MALE_HINT.test(v.name) && !FEMALE_HINT.test(v.name) ? 1 : +(localStorage.getItem("voicePitch") || 0.8);
     u.onend = () => res(true);
     u.onerror = () => res(false);
     speechSynthesis.speak(u);
@@ -233,6 +239,7 @@ function forgetImage(key) { imgUrlCache.delete(key); }
 function screen(title, back) {
   stopAll();
   const app = $app();
+  app.classList.remove("home-mode");
   app.innerHTML = "";
   const bar = h(`<div class="topbar">
     <button class="btn-round home-btn" aria-label="Geri">${back === home ? "🏠" : "⬅️"}</button>
@@ -287,49 +294,70 @@ function timeGreetingId() {
   return hr >= 5 && hr < 11 ? "p_sabah" : hr < 17 && hr >= 11 ? "p_gun" : hr >= 17 && hr < 21 ? "p_aksam" : "p_gece";
 }
 let _greeted = false;
+const HOME_SECTIONS = [
+  { k: "sure", icon: "📖", title: "Sureler", sub: () => SURAHS.length + " sure", c1: "#22c55e", c2: "#15803d", go: () => surahList() },
+  { k: "dua", icon: "🤲", title: "Dualar", sub: () => DUAS.length + " dua", c1: "#60a5fa", c2: "#1d4ed8", go: () => duaList() },
+  { k: "elif", icon: "ا", ar: true, title: "Elif Ba", sub: () => LETTERS.length + " harf", c1: "#fbbf24", c2: "#d97706", go: () => elifBa(home) },
+  { k: "adab", icon: "🌟", title: "Adab ve Sünnet", sub: () => ADAB.length + " konu", c1: "#f472b6", c2: "#be185d", go: () => adabList() },
+  { k: "hikaye", icon: "🎬", title: "Hikâyeler", sub: () => SCENES.length + " hikâye", c1: "#a78bfa", c2: "#6d28d9", go: () => sceneList() },
+  { k: "boya", icon: "🎨", title: "Boyama", sub: () => "Boya, öğren", c1: "#fb7185", c2: "#e11d48", go: () => coloringAll() },
+  { k: "ilahi", icon: "🎵", title: "İlahiler", sub: () => "Dinle, söyle", c1: "#2dd4bf", c2: "#0f766e", go: () => ilahiList() },
+  { k: "rutin", icon: "🗓️", title: "Günlük Rutin", sub: () => "Sabah ve akşam", c1: "#fb923c", c2: "#c2410c", go: () => routineHome() },
+];
+
 async function home() {
   stopAll();
   const app = $app();
   app.innerHTML = "";
-  const top = h(`<div class="topbar">
-    <button class="btn-round gear" aria-label="Ebeveyn">⚙️<svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/></svg></button>
-    <div class="title hello">${esc(fillName(PRAISES.find((p) => p.id === timeGreetingId()).text))}</div>
-    <div class="stars">⭐ <span class="stars-count">${Settings.stars}</span></div></div>`);
+  app.classList.add("home-mode");
+  const greet = fillName(PRAISES.find((p) => p.id === timeGreetingId()).text);
+  const top = h(`<header class="home-head">
+    <button class="gear" aria-label="Ebeveyn">⚙️<svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/></svg></button>
+    <div class="hh-text"><div class="hh-greet hello">${esc(greet)}</div><div class="hh-sub">Bugün ne öğrenelim?</div></div>
+    <div class="stars">⭐ <span class="stars-count">${Settings.stars}</span></div></header>`);
   setupLongPress(top.querySelector(".gear"), parentScreen);
   app.appendChild(top);
   top.querySelector(".hello").onclick = () => { stopAll(); playPraise(timeGreetingId()); };
   if (!_greeted) { _greeted = true; setTimeout(() => playPraise(timeGreetingId()), 400); }
 
-  const grid = h(`<div class="char-grid"></div>`);
-  for (const c of Chars.list()) {
-    const url = await imageUrl("card_" + c.id);
-    const card = h(`<button class="char-card" style="--c:${c.color}">
-      <div class="card-pic">${charPic(c, url)}</div>
-      <div class="card-label">${esc(c.name)}</div></button>`);
-    card.onclick = () => charPage(c.id);
-    grid.appendChild(card);
-  }
+  // Öğrenelim: büyük konu kartları
+  app.appendChild(h(`<h2 class="home-title">Öğrenelim</h2>`));
+  const grid = h(`<div class="sec-grid"></div>`);
+  HOME_SECTIONS.forEach((s) => {
+    const b = h(`<button class="sec-card" style="--c1:${s.c1};--c2:${s.c2}">
+      <span class="sec-icon ${s.ar ? "ar" : ""}">${s.icon}</span>
+      <span class="sec-title">${s.title}</span><span class="sec-sub">${s.sub()}</span></button>`);
+    b.onclick = () => { stopAll(); s.go(); };
+    grid.appendChild(b);
+  });
   app.appendChild(grid);
 
-  // Alt kısım: konuya göre hepsi
-  const cats = h(`<div class="cat-row">
-    <button class="cat" style="--c:#db2777" data-k="adab"><span>🌟</span>Adab</button>
-    <button class="cat" style="--c:#ef4444" data-k="boya"><span>🎨</span>Boyama</button>
-    <button class="cat" style="--c:#16a34a" data-k="sure"><span>📖</span>Sureler</button>
-    <button class="cat" style="--c:#2563eb" data-k="dua"><span>🤲</span>Dualar</button>
-    <button class="cat" style="--c:#f59e0b" data-k="elif"><span class="ar">ا</span>Elif Ba</button>
-    <button class="cat" style="--c:#0891b2" data-k="ilahi"><span>🎵</span>İlahiler</button>
-    <button class="cat" style="--c:#f97316" data-k="rutin"><span>🗓️</span>Rutin</button>
-    <button class="cat" style="--c:#4338ca" data-k="uyku"><span>🌙</span>Uyku</button></div>`);
-  cats.querySelector('[data-k="adab"]').onclick = () => adabList();
-  cats.querySelector('[data-k="boya"]').onclick = () => coloringAll();
-  cats.querySelector('[data-k="sure"]').onclick = () => surahList();
-  cats.querySelector('[data-k="dua"]').onclick = () => duaList();
-  cats.querySelector('[data-k="elif"]').onclick = () => elifBa(home);
-  cats.querySelector('[data-k="ilahi"]').onclick = () => ilahiList();
-  cats.querySelector('[data-k="rutin"]').onclick = () => routineHome();
-  cats.querySelector('[data-k="uyku"]').onclick = () => sleepMode();
-  app.appendChild(cats);
+  // Uyku vakti: geniş kart
+  const sleep = h(`<button class="sleep-card"><span class="sc-moon">🌙</span><span><span class="sec-title">Uyku Vakti</span><span class="sec-sub">Âyete'l-Kürsî, üç Kul ve uyku duası</span></span></button>`);
+  sleep.onclick = () => sleepMode();
+  app.appendChild(sleep);
+
+  // Kahramanlarım: yatay kaydırmalı karakterler
+  app.appendChild(h(`<h2 class="home-title">Kahramanlarım</h2>`));
+  const row = h(`<div class="hero-row"></div>`);
+  for (const c of Chars.list()) {
+    const url = await imageUrl("card_" + c.id);
+    const card = h(`<button class="hero" style="--c:${c.color}"><div class="hero-pic">${charPic(c, url)}</div><div class="hero-name">${esc(c.name)}</div></button>`);
+    card.onclick = () => charPage(c.id);
+    row.appendChild(card);
+  }
+  app.appendChild(row);
+}
+
+function sceneList() {
+  const app = screen("🎬 Hikâyeler", home);
+  const grid = h(`<div class="tile-grid"></div>`);
+  SCENES.forEach((sc) => {
+    const t = h(`<button class="tile scene-tile" style="--c:${sc.color}"><span class="tile-emoji">${sc.emoji}</span><span class="tile-label">${sc.name}</span></button>`);
+    t.onclick = () => scenePlayer(sc, sceneList, null);
+    grid.appendChild(t);
+  });
+  app.appendChild(grid);
 }
 
 function setupLongPress(el, fn) {
@@ -955,6 +983,7 @@ async function parentScreen() {
   const nameBox = h(`<section><h2>Çocuğun adı</h2>
     <input class="name-in" value="${esc(Settings.name)}"><button class="pbtn save-name">Kaydet</button>
     <p class="muted">Teşviklerde kullanılır: "Aferin ${esc(Settings.name)}!"</p></section>`);
+  nameBox.appendChild(voiceAdmin());
   nameBox.querySelector(".save-name").onclick = () => {
     const v = nameBox.querySelector(".name-in").value.trim();
     if (v) { Settings.name = v; toast("Kaydedildi"); parentScreen(); }
@@ -1060,6 +1089,26 @@ async function parentScreen() {
   p.appendChild(h(`<section><h2>Bilgi</h2><p class="muted">Sure metinleri Tanzil (Osmanî hat) kaynağındandır. Dua metinlerini kullanmadan önce kontrol etmenizi öneririz. Tüm resim ve kayıtlar yalnızca bu telefonda saklanır.</p>
     <button class="pbtn ghost reset-stars">Yıldızları sıfırla</button></section>`));
   p.querySelector(".reset-stars").onclick = () => { if (confirm("Yıldızlar sıfırlansın mı?")) { localStorage.setItem("stars", 0); updateStars(); } };
+}
+
+function voiceAdmin() {
+  const box = h(`<div><h2 style="margin-top:14px">🔊 Konuşma sesi</h2>
+    <p class="muted">Kaydı olmayan cümleleri telefonun Türkçe sesi okur. Erkek ses tercih edilir; telefonunuzda birden çok ses varsa buradan seçin. Listede erkek ses yoksa Android Ayarlar → Metin okuma (Google) → Türkçe sesler bölümünden erkek sesi indirebilirsiniz.</p>
+    <div class="prow"><select class="mode v-sel"></select><button class="pbtn ghost v-test">▶ Dene</button></div>
+    <div class="prow"><span>Ses kalınlığı</span><input class="v-pitch" type="range" min="0.6" max="1.2" step="0.05"></div></div>`);
+  const sel = box.querySelector(".v-sel"), pitch = box.querySelector(".v-pitch");
+  pitch.value = localStorage.getItem("voicePitch") || 0.8;
+  const fill = () => {
+    const vs = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith("tr"));
+    const cur = pickVoice("tr");
+    sel.innerHTML = vs.length ? vs.map((v) => `<option ${cur && v.name === cur.name ? "selected" : ""}>${esc(v.name)}</option>`).join("") : "<option>Türkçe ses bulunamadı</option>";
+  };
+  fill();
+  try { speechSynthesis.addEventListener("voiceschanged", fill); } catch (e) {}
+  sel.onchange = () => localStorage.setItem("voiceName_tr", sel.value);
+  pitch.oninput = () => localStorage.setItem("voicePitch", pitch.value);
+  box.querySelector(".v-test").onclick = () => { stopAll(); speak(fillName("Esselâmü aleyküm {ad}! Haydi birlikte öğrenelim."), "tr"); };
+  return box;
 }
 
 async function charAdmin(c, arts) {
@@ -1235,10 +1284,43 @@ function toast(msg) {
 }
 
 /* ====================== Başlat ====================== */
+// Kurulum linki: #kurulum=<base64 JSON {childName, family}>. "#" sonrası sunucuya gitmez.
+function applySetupLink() {
+  const m = location.hash.match(/kurulum=([^&]+)/);
+  if (!m) return false;
+  try {
+    const json = decodeURIComponent(escape(atob(decodeURIComponent(m[1]).replace(/-/g, "+").replace(/_/g, "/"))));
+    const o = JSON.parse(json);
+    if (o.childName) Settings.name = o.childName;
+    if (o.family) localStorage.setItem("family", JSON.stringify({ ...familyAll(), ...o.family }));
+    localStorage.setItem("setupDone", "1");
+  } catch (e) { console.warn("kurulum linki okunamadı", e); }
+  history.replaceState(null, "", location.pathname + location.search);
+  return true;
+}
+function firstRunSetup() {
+  return new Promise((res) => {
+    if (localStorage.getItem("setupDone") || localStorage.getItem("childName")) return res();
+    const ov = h(`<div class="setup"><div class="setup-card"><div class="setup-icon">🌟</div>
+      <h2>Hoş geldiniz!</h2><p>Uygulama çocuğunuza adıyla seslenecek. Çocuğunuzun adı nedir?</p>
+      <input class="name-in setup-name" placeholder="Çocuğunuzun adı" autocomplete="off">
+      <button class="pbtn setup-ok">Başla</button>
+      <p class="muted">Aile adlarını (anne, baba, amca…) daha sonra ⚙️ Ebeveyn ekranından girebilirsiniz.</p></div></div>`);
+    document.body.appendChild(ov);
+    ov.querySelector(".setup-ok").onclick = () => {
+      const v = ov.querySelector(".setup-name").value.trim();
+      if (!v) return toast("Lütfen adı yazın");
+      Settings.name = v; localStorage.setItem("setupDone", "1"); ov.remove(); res();
+    };
+  });
+}
+
 (async function init() {
+  applySetupLink();
   if ("speechSynthesis" in window) speechSynthesis.getVoices();
   await refreshRecorded();
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  await firstRunSetup();
   home();
 })();

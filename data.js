@@ -1,6 +1,6 @@
 // Uygulama içeriği. Sure metinleri quran.js dosyasından gelir (doğrulanmış kaynak).
 
-const DEFAULT_CHILD_NAME = "Kahraman";
+const DEFAULT_CHILD_NAME = "Kahramanım";
 
 // Teşvik sözleri. {ad} yerine çocuğun adı gelir.
 // Ebeveyn ekranından her biri kendi sesinizle kaydedilebilir; kaydedilmezse telefonun Türkçe sesi okur.
